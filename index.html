@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIB2 Sound Dataset Editor — 0x3000</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121a23; --panel2:#0e151d; --line:#1f2c38;
+    --ink:#e7eef5; --dim:#8aa0b3; --faint:#5a7185;
+    --amber:#ffb347; --amber2:#ff8c42; --cyan:#46d5d0; --green:#7ee08a; --red:#ff6b6b;
+    --grid:#16222e;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"DM Sans",ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+  body{padding:0 0 80px}
+  .wrap{max-width:1100px;margin:0 auto;padding:18px}
+  header.app{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+    border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:8px}
+  header.app h1{font-family:"Space Mono",ui-monospace,monospace;font-size:18px;
+    letter-spacing:.5px;margin:0;font-weight:700}
+  header.app h1 b{color:var(--amber)}
+  header.app .sub{color:var(--faint);font-size:12px;font-family:"Space Mono",monospace}
+  .mono{font-family:"Space Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  .io{display:grid;grid-template-columns:1fr;gap:10px;margin:14px 0}
+  textarea{width:100%;min-height:90px;background:var(--panel2);color:var(--cyan);
+    border:1px solid var(--line);border-radius:8px;padding:10px;font-family:"Space Mono",monospace;
+    font-size:11px;line-height:1.5;resize:vertical;word-break:break-all}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button{background:var(--panel);color:var(--ink);border:1px solid var(--line);
+    border-radius:7px;padding:9px 14px;font-size:13px;cursor:pointer;font-family:inherit;
+    transition:.15s}
+  button:hover{border-color:var(--amber);color:var(--amber)}
+  button.primary{background:var(--amber);color:#0b0f14;border-color:var(--amber);font-weight:700}
+  button.primary:hover{background:var(--amber2);border-color:var(--amber2);color:#0b0f14}
+  button.ghost{background:transparent}
+  .pill{font-family:"Space Mono",monospace;font-size:11px;padding:4px 9px;border-radius:20px;
+    border:1px solid var(--line);color:var(--dim)}
+  .pill.ok{color:var(--green);border-color:#23402b}
+  .pill.bad{color:var(--red);border-color:#3f2323}
+
+  .status{font-family:"Space Mono",monospace;font-size:12px;color:var(--dim);min-height:18px}
+  .status.err{color:var(--red)}
+  .status.ok{color:var(--green)}
+
+  .tabs{display:flex;gap:4px;flex-wrap:wrap;margin:16px 0 10px;border-bottom:1px solid var(--line)}
+  .tab{padding:8px 13px;font-size:12px;font-family:"Space Mono",monospace;color:var(--dim);
+    cursor:pointer;border:1px solid transparent;border-bottom:none;border-radius:7px 7px 0 0;
+    position:relative;top:1px}
+  .tab.active{color:var(--amber);border-color:var(--line);background:var(--panel)}
+
+  .graphwrap{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+    padding:8px;margin-bottom:14px}
+  svg{display:block;width:100%;height:240px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-family:"Space Mono",monospace;font-size:11px;
+    color:var(--dim);padding:4px 6px 2px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .swatch{width:14px;height:3px;border-radius:2px;display:inline-block}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:14px;margin-bottom:14px}
+  .panel h3{margin:0 0 4px;font-size:14px;font-family:"Space Mono",monospace;letter-spacing:.5px}
+  .panel .meta{color:var(--faint);font-size:11px;font-family:"Space Mono",monospace;margin-bottom:10px}
+
+  .chrow{display:grid;grid-template-columns:120px 1fr 70px;gap:12px;align-items:center;
+    padding:7px 0;border-top:1px solid var(--grid)}
+  .chrow:first-of-type{border-top:none}
+  .chrow label{font-family:"Space Mono",monospace;font-size:12px;color:var(--dim)}
+  .chrow .val{font-family:"Space Mono",monospace;font-size:12px;color:var(--amber);text-align:right}
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:5px;border-radius:3px;
+    background:linear-gradient(90deg,var(--grid),var(--line));outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;
+    background:var(--amber);cursor:pointer;border:2px solid #0b0f14;box-shadow:0 0 0 1px var(--amber)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--amber);
+    cursor:pointer;border:2px solid #0b0f14}
+
+  .filtercard{border:1px solid var(--grid);border-radius:8px;padding:10px;margin-top:8px;background:var(--panel2)}
+  .filterhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+  .filterhead .fname{font-family:"Space Mono",monospace;font-size:12px;color:var(--cyan)}
+  select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;
+    padding:5px 8px;font-family:"Space Mono",monospace;font-size:11px}
+  .fgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media(max-width:680px){.fgrid{grid-template-columns:1fr}.chrow{grid-template-columns:90px 1fr 60px}}
+  .fgrid .fcell label{display:block;font-family:"Space Mono",monospace;font-size:10px;color:var(--faint);margin-bottom:3px}
+  .fgrid .fcell .fv{font-family:"Space Mono",monospace;font-size:11px;color:var(--amber);float:right}
+
+  .presetbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+  .note{font-size:11px;color:var(--faint);font-family:"Space Mono",monospace;line-height:1.6}
+  .danger{color:var(--amber2)}
+  .hidden{display:none}
+  .toggle{display:flex;gap:6px;align-items:center;font-family:"Space Mono",monospace;font-size:11px;color:var(--dim)}
+  details summary{cursor:pointer;font-family:"Space Mono",monospace;font-size:12px;color:var(--dim);padding:4px 0}
+  /* help tooltip system */
+  .help{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;
+    border-radius:50%;border:1px solid var(--faint);color:var(--faint);font-size:10px;
+    font-family:"Space Mono",monospace;cursor:pointer;margin-left:6px;flex:none;
+    line-height:1;user-select:none;transition:.15s;vertical-align:middle}
+  .help:hover{border-color:var(--amber);color:var(--amber)}
+  .help.on{border-color:var(--amber);color:#0b0f14;background:var(--amber)}
+  #helpBubble{position:fixed;z-index:200;max-width:300px;background:#0e1721;
+    border:1px solid var(--amber);border-radius:10px;padding:12px 14px;
+    box-shadow:0 8px 30px rgba(0,0,0,.5);font-size:12px;line-height:1.6;color:var(--ink);
+    display:none}
+  #helpBubble .ht{font-family:"Space Mono",monospace;color:var(--amber);font-size:12px;
+    margin-bottom:5px;letter-spacing:.5px}
+  #helpBubble .hx{color:var(--dim)}
+  #helpBubble:after{content:"";position:absolute;width:10px;height:10px;background:#0e1721;
+    border-left:1px solid var(--amber);border-top:1px solid var(--amber);
+    transform:rotate(45deg);top:-6px;left:var(--arrow,20px)}
+  .lblrow{display:inline-flex;align-items:center}
+  .footer-actions{position:fixed;bottom:0;left:0;right:0;background:rgba(11,15,20,.95);
+    border-top:1px solid var(--line);padding:12px 18px;display:flex;gap:10px;align-items:center;
+    justify-content:center;flex-wrap:wrap;backdrop-filter:blur(8px);z-index:50}
+</style>
+</head>
+<body>
+<div id="helpBubble"></div>
+<div class="wrap">
+  <header class="app">
+    <h1><b>5F</b> · 0x3000 SOUND EDITOR</h1>
+    <span class="sub">MIB2 internal-amp DSP · parse · tune · export</span>
+  </header>
+
+  <div class="io">
+    <div class="row">
+      <button class="primary" onclick="loadFromInput()">Parse hex</button>
+      <button class="ghost" onclick="loadSample()">Load sample (A3 9VD)</button>
+      <span id="parsePill" class="pill">no data</span>
+      <span id="sigPill" class="pill mono"></span>
+    </div>
+    <textarea id="hexin" placeholder="Paste your 0x3000 hex dump here (1330 bytes / 2660 hex chars), then press Parse hex…"></textarea>
+    <div id="status" class="status">Paste a dump or load the sample to begin.</div>
+  </div>
+
+  <div id="editor" class="hidden">
+
+    <div class="presetbar">
+      <span class="note">Speaker preset (sets sensible crossover + protection for the channel type):</span>
+      <span class="help" onclick="toggleHelp(event,'preset')">?</span>
+      <select id="speakerPreset">
+        <option value="">— apply to selected channel —</option>
+        <option value="door_full">Door coax (full-range, 60Hz HP)</option>
+        <option value="door_mid">Door mid/woofer (80Hz HP)</option>
+        <option value="tweeter">Tweeter (high-pass 3.5kHz)</option>
+        <option value="sub">Subwoofer (low-pass 80Hz)</option>
+        <option value="centre">Centre (band-pass 250Hz–7kHz)</option>
+        <option value="flat">Flat / bypass all filters</option>
+      </select>
+      <select id="presetTarget"></select>
+      <button onclick="applySpeakerPreset()">Apply preset</button>
+    </div>
+
+    <div class="graphwrap">
+      <div class="legend" id="legend"></div>
+      <svg id="graph" viewBox="0 0 1000 240" preserveAspectRatio="none"></svg>
+      <div class="note" style="padding:2px 6px 4px">EQ response preview <span class="help" onclick="toggleHelp(event,'graph')">?</span></div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+
+    <div class="panel" id="globalPanel">
+      <h3>GLOBAL</h3>
+      <div class="meta">Signal flow, tone-control ceilings, and the subwoofer dial range live here.</div>
+      <div class="chrow">
+        <label><span class="lblrow">Signal flow<span class="help" onclick="toggleHelp(event,'signalflowGlobal')">?</span></span></label>
+        <select id="signalflow"></select>
+        <span class="val" id="sfval"></span>
+      </div>
+      <div class="chrow">
+        <label><span class="lblrow">Sub tone max<span class="help" onclick="toggleHelp(event,'subTone')">?</span></span></label>
+        <input type="range" id="subTone" min="0" max="100" step="1">
+        <span class="val" id="subToneV"></span>
+      </div>
+      <div class="note" style="margin-top:8px">This is the ceiling for the in-MMI subwoofer dial (the sub tone-max <span class="mono">5A</span> byte). Per-channel sub level is on the SUB tab.</div>
+    </div>
+
+    <div id="channelPanels"></div>
+
+  </div>
+</div>
+
+<div class="footer-actions" id="foot" style="display:none">
+  <span id="crcPill" class="pill mono">CRC —</span>
+  <button class="primary" onclick="exportHex()">Export hex + checksum</button>
+  <span class="help" onclick="toggleHelp(event,'export')">?</span>
+  <button class="ghost" onclick="revertOriginal()">Revert to parsed original</button>
+</div>
+
+<script>
+/* ============================================================
+   Contextual help system — click a ? to toggle an explanation
+   ============================================================ */
+const HELP={
+  signalflow:["Signal flow","How many amplifier channels are active. <b>4 channels</b> = front+rear only. <b>6 channels (5.1)</b> = adds centre + subwoofer — this is what the Audi Sound System (9VD) uses. If yours reads 4ch but you have a sub and centre speaker, switch it to 6ch (5.1)."],
+  subTone:["Sub tone max","The ceiling for the subwoofer dial in the MMI menu — how far the on-screen sub control can push. Raising it gives the dial more range. This is separate from the SUB channel's baked-in gain (on the SUB tab). This byte is what enables the dial to do anything at all."],
+  gain:["Channel gain","Overall volume of this speaker relative to the others, in dB. 0 = reference. Negative = quieter. Raise the fronts/rears if the whole system is too quiet; raise the sub for more bass weight. Going much above 0 risks clipping the amp at high volume."],
+  delay:["Delay","Delays this speaker's output by milliseconds so sound from all speakers reaches your ears together (time alignment). Speakers closer to you get more delay. Small values (0–3 ms) are normal; large values smear the stereo image."],
+  phase:["Phase invert","Flips this speaker's signal 180°. Used to fix a sub or speaker that's wired or positioned out of phase (bass cancelling instead of reinforcing). Leave off unless bass sounds thin/hollow and flipping it audibly improves it."],
+  mirror:["Mirror to Profile 2","The amp stores two full presets (Profile 1 and 2) and switches between them via the MMI 'sound focus' setting. With this on, every edit copies to Profile 2 as well, so the sound stays consistent whichever profile the car selects."],
+  ftype:["Filter type","What this EQ band does. <b>High Pass</b> blocks frequencies below its point (protects small speakers from bass). <b>Low Pass</b> blocks above (used on subs). <b>Peak</b> boosts/cuts a band. <b>Shelf</b> lifts/drops everything above or below a point. <b>Bypass</b> = off."],
+  ffreq:["Frequency","The frequency this filter acts on, in Hz. For a high-pass it's the cutoff (e.g. 80 Hz = nothing below 80 plays). For a peak it's the centre of the boost/cut. Lowering a door speaker's high-pass lets it play deeper bass."],
+  fq:["Q (bandwidth)","How wide or narrow the filter is. Low Q (0.5–1) is broad and gentle; high Q (3–10) is narrow and surgical. For crossovers Q sets the steepness; for peaks it sets how focused the boost/cut is."],
+  fgain:["Filter gain","How much this band boosts (+) or cuts (−), in dB. Only applies to Peak and Shelf types — high/low-pass filters ignore it. Use small steps; ±3 dB is already very audible."],
+  preset:["Speaker preset","Sets a sensible filter chain for a speaker type in one click — e.g. tweeter = high-pass at 3.5 kHz, sub = low-pass at 80 Hz. It's a starting point you then fine-tune. Pick the channel on the right, then Apply."],
+  drc:["Dynamic Range Compression","Per-channel limiter that turns a speaker down when it gets too loud, protecting it from distortion/damage. <b>Threshold</b> = level where it kicks in. Raising it toward 0 lets more punch through but reduces protection. The advanced lever — change cautiously."],
+  drcThresh:["DRC threshold","The level where compression starts clamping this channel, in dB below max. Closer to 0 = it only acts on the very loudest peaks (more dynamic, punchier, less protected). More negative = it clamps earlier (safer, but limits loudness)."],
+  drcAttack:["DRC attack","How fast the limiter clamps once the threshold is crossed, in ms. Fast (low ms) catches transients tightly; slow lets brief peaks through before reacting."],
+  drcHold:["DRC hold","How long the limiter stays engaged after the signal drops back below threshold, in ms, before it starts releasing."],
+  drcRelease:["DRC release","How slowly the channel returns to full level after compression, in ms. Too fast can 'pump' audibly on bass; slower is smoother."],
+  graph:["EQ graph","A visual approximation of each channel's frequency response from its filters + gain. The highlighted line is the channel you're editing. It shows the tonal direction (where bass/treble is boosted or cut) — it's a guide, not an exact measurement of the DSP."],
+  export:["Export","Recalculates the CRC-16/CCITT checksum and gives you the corrected hex back (and downloads it). The checksum must be valid or the MMI rejects the file. Verify it, then write it to 0x3000 with CarScanner. Keep a backup of what's currently on the car."],
+  signalflowGlobal:["Signal flow","Top-level channel mode for the whole dataset. Must be 6 channels (5.1) for the centre and sub channels to actually receive audio. Changing it here updates the first byte of the file."]
+};
+
+let openHelpKey=null;
+function helpIcon(key){return `<span class="help" data-help="${key}" onclick="toggleHelp(event,'${key}')">?</span>`;}
+function toggleHelp(ev,key){
+  ev.stopPropagation();
+  const bubble=document.getElementById('helpBubble');
+  const icon=ev.currentTarget;
+  // close if same
+  document.querySelectorAll('.help.on').forEach(e=>e.classList.remove('on'));
+  if(openHelpKey===key){bubble.style.display='none';openHelpKey=null;return;}
+  openHelpKey=key; icon.classList.add('on');
+  const h=HELP[key]||["",""];
+  bubble.innerHTML=`<div class="ht">${h[0]}</div><div class="hx">${h[1]}</div>`;
+  bubble.style.display='block';
+  // position under the icon, clamped to viewport
+  const r=icon.getBoundingClientRect();
+  const bw=Math.min(300,window.innerWidth-24);
+  bubble.style.maxWidth=bw+'px';
+  let left=r.left; if(left+bw>window.innerWidth-12)left=window.innerWidth-12-bw;
+  if(left<12)left=12;
+  bubble.style.left=left+'px';
+  bubble.style.top=(r.bottom+8)+'px';
+  const arrow=Math.max(8,Math.min(bw-18,r.left-left+2));
+  bubble.style.setProperty('--arrow',arrow+'px');
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.help')&&!e.target.closest('#helpBubble')){
+    document.getElementById('helpBubble').style.display='none';
+    document.querySelectorAll('.help.on').forEach(el=>el.classList.remove('on'));
+    openHelpKey=null;
+  }
+});
+window.addEventListener('resize',()=>{document.getElementById('helpBubble').style.display='none';openHelpKey=null;document.querySelectorAll('.help.on').forEach(el=>el.classList.remove('on'));});
+
+/* ============================================================
+   MIB2 0x3000 dataset model — faithful parse/serialize
+   Mirrors the 010 Editor template (Alex Strelets v0.6) layout.
+   Big-endian. 1330 bytes. CRC-16/CCITT (init 0xFFFF) last 2 bytes.
+   ============================================================ */
+
+const FILTER_TYPES = {
+  0x00:"Bypass",0x01:"High Shelf 1",0x02:"High Shelf 2",0x03:"Low Shelf 1",
+  0x04:"Low Shelf 2",0x05:"Notch",0x06:"Peak",0x07:"High Pass 1",
+  0x08:"High Pass 2",0x09:"Low Pass 1",0x0A:"Low Pass 2",0x10:"Coefficients"
+};
+const SIGNALFLOWS = {
+  0x10:"2 channels",0x20:"4 channels",0x21:"4ch/2ch compatible",
+  0x25:"5 channels (5.0)",0x30:"6 channels (5.1)",0x31:"6ch (5.1)/4ch/2ch",
+  0x32:"6 channels (4.2)",0x33:"6ch (4.2)/4ch/2ch",0x34:"6ch (4.0 bi-amp)",
+  0x35:"6ch (4.0 bi-amp)/4ch/2ch"
+};
+const CH_NAMES = ["REAR_RIGHT","FRONT_RIGHT","FRONT_LEFT","REAR_LEFT","SUBWOOFER","CENTER"];
+const CH_COLORS = ["#ff6b6b","#ffb347","#46d5d0","#7ee08a","#b98cff","#ff9ecb"];
+
+let DV=null;          // DataView over working bytes
+let BYTES=null;       // Uint8Array working copy
+let ORIG_HEX="";      // parsed original (for revert)
+let MODEL=null;       // parsed structured model w/ byte offsets
+let activeTab=0;
+
+function hexToBytes(h){
+  h=h.replace(/[^0-9a-fA-F]/g,"");
+  if(h.length%2)throw new Error("odd hex length");
+  const a=new Uint8Array(h.length/2);
+  for(let i=0;i<a.length;i++)a[i]=parseInt(h.substr(i*2,2),16);
+  return a;
+}
+function bytesToHex(a){return Array.from(a).map(b=>b.toString(16).padStart(2,"0").toUpperCase()).join("");}
+
+function crc16ccitt(data,init=0xFFFF,poly=0x1021){
+  let c=init;
+  for(let i=0;i<data.length;i++){
+    c^=data[i]<<8;
+    for(let k=0;k<8;k++){c=(c&0x8000)?((c<<1)^poly)&0xFFFF:(c<<1)&0xFFFF;}
+  }
+  return c&0xFFFF;
+}
+
+/* ---- value conversions (from template) ---- */
+const calcQ      = v=>v/10;            const qToByte   = q=>clamp(Math.round(q*10),0,255);
+const calcGain   = v=>(v>127?v-256:v)/20;   const gainToByte= g=>(Math.round(g*20))&0xFF;   // signed /20
+const calcMaxG   = v=>v/15;            const maxgToByte= g=>clamp(Math.round(g*15),0,255);
+const u8s        = v=>v>127?v-256:v;
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+
+/* ---- parse ---- */
+function parse(bytes){
+  BYTES=bytes.slice(); DV=new DataView(BYTES.buffer);
+  let p=0;
+  const rU8 =()=>BYTES[p++];
+  const rU16=()=>{const v=DV.getUint16(p,false);p+=2;return v;};
+  const m={off:{}, };
+
+  m.off.signalflow=p; m.signalflow=rU8();
+
+  // ToneControls[5] : type,quality,freq(u16),gainOffset,maxGain
+  m.tone=[];
+  for(let i=0;i<5;i++){
+    const o={off:p};
+    o.type=rU8(); o.q=rU8(); o.freq=rU16(); o.gainOffset=rU8(); o.maxGain=rU8();
+    m.tone.push(o);
+  }
+  m.off.subToneMax=p; m.subToneMax=rU8();
+
+  // EQ2 LoudnessLow, LoudnessHigh : type,q,freq,gain[19]
+  const rEQ2=()=>{const o={off:p};o.type=rU8();o.q=rU8();o.freq=rU16();o.gain=[];for(let i=0;i<19;i++)o.gain.push(rU8());return o;};
+  m.loudLow=rEQ2(); m.loudHigh=rEQ2();
+  // GALA[7] : 19 bytes
+  m.gala=[]; for(let i=0;i<7;i++){const o={off:p,v:[]};for(let j=0;j<19;j++)o.v.push(rU8());m.gala.push(o);}
+  m.virtualSub=rEQ2(); m.gadk=rEQ2();
+
+  // Profiles
+  const rEQ3=(len)=>{const o={off:p};o.type=rU8();o.q=rU8();o.freq=rU16();o.gain=rU8();o.coeffOff=p;p+=len;o.coeffLen=len;return o;};
+  const rCarEQ=()=>{
+    const o={off:p,filters:[]};
+    o.filters.push(rEQ3(16));o.filters.push(rEQ3(16));o.filters.push(rEQ3(16));
+    o.filters.push(rEQ3(0));o.filters.push(rEQ3(0));o.filters.push(rEQ3(0));o.filters.push(rEQ3(0));
+    o.gainOff=p; o.gain=rU8(); o.delayOff=p; o.delay=rU8(); o.phaseOff=p; o.phase=rU8();
+    return o;
+  };
+  m.profiles=[[],[]];
+  for(let pr=0;pr<2;pr++) for(let c=0;c<6;c++) m.profiles[pr].push(rCarEQ());
+
+  // Limiters: byte[6] + MaxTHD
+  m.limOff=p; m.lim=[]; for(let i=0;i<6;i++)m.lim.push(rU8()); m.maxTHD=rU8();
+  // DRC[6]: attack(u8),release(u16),threshold(u8),hold(u8)
+  m.drc=[]; for(let i=0;i<6;i++){const o={off:p};o.attack=rU8();o.release=rU16();o.threshold=rU8();o.hold=rU8();m.drc.push(o);}
+
+  m.tailOff=p; // remaining bytes until checksum are passthrough
+  m.checksumOff=BYTES.length-2;
+  MODEL=m;
+  return m;
+}
+
+/* ---- write helpers (mutate BYTES directly, then refresh checksum) ---- */
+function setU8(off,v){BYTES[off]=v&0xFF;}
+function setU16(off,v){DV.setUint16(off,v&0xFFFF,false);}
+function refreshChecksum(){
+  const crc=crc16ccitt(BYTES.subarray(0,BYTES.length-2));
+  setU16(BYTES.length-2,crc);
+  return crc;
+}
+
+/* ============================================================
+   EQ response math — for the live graph (approximate biquads)
+   ============================================================ */
+const FMIN=20,FMAX=20000,FS=44100;
+function logF(i,n){return FMIN*Math.pow(FMAX/FMIN,i/(n-1));}
+// returns dB at freq for a single filter
+function filterDB(type,f0,Q,gainDB,f){
+  if(type===0x00||type===0x05||type===0x10)return 0;
+  const w=f/f0;
+  switch(type){
+    case 0x07: return -slope(w,1,true);        // HP1 ~12dB/oct effective single
+    case 0x08: return -slope(w,2,true);        // HP2 steeper
+    case 0x09: return -slope(1/w,1,true);      // LP1
+    case 0x0A: return -slope(1/w,2,true);      // LP2
+    case 0x01: case 0x02: return shelf(f,f0,gainDB,+1,(type===0x02?1.6:1)); // high shelf
+    case 0x03: case 0x04: return shelf(f,f0,gainDB,-1,(type===0x04?1.6:1)); // low shelf
+    case 0x06: return peak(f,f0,Q,gainDB);     // peaking
+    default: return 0;
+  }
+}
+function slope(ratio,order,isCut){ // attenuation in dB below cutoff (ratio=f/f0 for HP)
+  if(ratio>=1)return 0;
+  const octaves=Math.log2(1/ratio);
+  return Math.min(60, octaves*12*order*0.5); // ~ order*6.. approx
+}
+function shelf(f,f0,gain,dir,steep){
+  // smooth transition centered at f0
+  const x=Math.log2(f/f0)*steep;
+  const t=1/(1+Math.exp(-x*dir*2));
+  return gain*t;
+}
+function peak(f,f0,Q,gain){
+  const bw=Math.log2(f/f0);
+  const denom=1+Math.pow(bw*Q*1.4,2);
+  return gain/denom;
+}
+
+function channelResponse(carEQ,nPts){
+  const out=new Array(nPts).fill(0);
+  for(let i=0;i<nPts;i++){
+    const f=logF(i,nPts); let db=0;
+    for(const flt of carEQ.filters){
+      db+=filterDB(flt.type,flt.freq||1,calcQ(flt.q)||0.7,u8s(flt.gain)/20,f);
+    }
+    out[i]=db + calcGain(carEQ.gain); // include channel gain as offset
+  }
+  return out;
+}
+
+/* ============================================================
+   UI
+   ============================================================ */
+function loadFromInput(){
+  const h=document.getElementById('hexin').value.trim();
+  try{
+    const b=hexToBytes(h);
+    if(b.length!==1330){throw new Error("expected 1330 bytes, got "+b.length);}
+    parse(b);
+    ORIG_HEX=bytesToHex(b);
+    const storedCRC=(b[1328]<<8)|b[1329];
+    const calcCRC=crc16ccitt(b.subarray(0,1328));
+    setStatus("Parsed OK · "+b.length+" bytes · stored CRC "+hx(storedCRC)+(storedCRC===calcCRC?" (valid)":" (MISMATCH "+hx(calcCRC)+")"),storedCRC===calcCRC?"ok":"err");
+    document.getElementById('parsePill').textContent="parsed";
+    document.getElementById('parsePill').className="pill ok";
+    buildUI();
+  }catch(e){
+    setStatus("Parse failed: "+e.message,"err");
+    document.getElementById('parsePill').textContent="error";
+    document.getElementById('parsePill').className="pill bad";
+  }
+}
+function hx(v){return "0x"+v.toString(16).toUpperCase().padStart(4,"0");}
+function setStatus(t,cls){const s=document.getElementById('status');s.textContent=t;s.className="status"+(cls?" "+cls:"");}
+
+function buildUI(){
+  document.getElementById('editor').classList.remove('hidden');
+  document.getElementById('foot').style.display='flex';
+
+  // signal flow select
+  const sf=document.getElementById('signalflow'); sf.innerHTML="";
+  for(const k in SIGNALFLOWS){
+    const o=document.createElement('option');o.value=k;o.textContent="0x"+(+k).toString(16).toUpperCase()+" · "+SIGNALFLOWS[k];
+    if((+k)===MODEL.signalflow)o.selected=true; sf.appendChild(o);
+  }
+  document.getElementById('sfval').textContent="0x"+MODEL.signalflow.toString(16).toUpperCase();
+  sf.onchange=()=>{MODEL.signalflow=+sf.value;setU8(MODEL.off.signalflow,MODEL.signalflow);document.getElementById('sfval').textContent="0x"+MODEL.signalflow.toString(16).toUpperCase();sync();};
+
+  // sub tone max
+  const st=document.getElementById('subTone'); st.value=MODEL.subToneMax;
+  document.getElementById('subToneV').textContent=MODEL.subToneMax+" ("+calcMaxG(MODEL.subToneMax).toFixed(1)+"dB)";
+  st.oninput=()=>{MODEL.subToneMax=+st.value;setU8(MODEL.off.subToneMax,MODEL.subToneMax);
+    document.getElementById('subToneV').textContent=MODEL.subToneMax+" ("+calcMaxG(MODEL.subToneMax).toFixed(1)+"dB)";sync();};
+
+  // tabs (one per channel) — show only channels in use given signalflow, but allow all 6
+  const tabs=document.getElementById('tabs'); tabs.innerHTML="";
+  const target=document.getElementById('presetTarget'); target.innerHTML="";
+  for(let c=0;c<6;c++){
+    const t=document.createElement('div');t.className="tab"+(c===activeTab?" active":"");
+    t.textContent=CH_NAMES[c]; t.onclick=()=>{activeTab=c;buildUI();};
+    tabs.appendChild(t);
+    const op=document.createElement('option');op.value=c;op.textContent=CH_NAMES[c];target.appendChild(op);
+  }
+  target.value=activeTab;
+
+  buildChannelPanel(activeTab);
+  sync();
+}
+
+function buildChannelPanel(c){
+  const host=document.getElementById('channelPanels'); host.innerHTML="";
+  const pr=0; // edit Profile 1 in UI; mirror to P2 on change (toggle below)
+  const ch=MODEL.profiles[pr][c];
+  const panel=document.createElement('div');panel.className="panel";
+  panel.innerHTML=`<h3 style="color:${CH_COLORS[c]}">${CH_NAMES[c]}</h3>
+    <div class="meta">Profile&nbsp;1 active · changes mirror to Profile&nbsp;2 when the toggle is on.</div>`;
+
+  // gain / delay / phase
+  panel.appendChild(slider("Gain",calcGain(ch.gain),-12,6,0.5,"dB",v=>{
+    ch.gain=gainToByte(v);setU8(ch.gainOff,ch.gain);mirror(c,'gain',ch.gain);sync();
+  },"gain"));
+  panel.appendChild(slider("Delay",ch.delay/10,0,10,0.1,"ms",v=>{
+    ch.delay=clamp(Math.round(v*10),0,255);setU8(ch.delayOff,ch.delay);mirror(c,'delay',ch.delay);sync();
+  },"delay"));
+  // phase toggle
+  const ph=document.createElement('div');ph.className="chrow";
+  ph.innerHTML=`<label><span class="lblrow">Phase invert${helpIcon('phase')}</span></label><div class="toggle"><input type="checkbox" id="ph${c}" ${ch.phase>0?"checked":""}><span>flip 180°</span></div><span class="val">${ch.phase>0?"R":"0"}</span>`;
+  panel.appendChild(ph);
+  ph.querySelector('input').onchange=e=>{ch.phase=e.target.checked?1:0;setU8(ch.phaseOff,ch.phase);mirror(c,'phase',ch.phase);sync();};
+
+  // mirror toggle
+  const mt=document.createElement('div');mt.className="chrow";
+  mt.innerHTML=`<label><span class="lblrow">Mirror→P2${helpIcon('mirror')}</span></label><div class="toggle"><input type="checkbox" id="mir" ${MIRROR?"checked":""}><span>apply edits to Profile 2 too</span></div><span class="val"></span>`;
+  panel.appendChild(mt);
+  mt.querySelector('input').onchange=e=>{MIRROR=e.target.checked;};
+
+  // filters
+  const fwrap=document.createElement('div');
+  ch.filters.forEach((f,i)=>fwrap.appendChild(filterCard(c,i,f)));
+  panel.appendChild(fwrap);
+
+  // DRC (read-only-ish, advanced)
+  const d=MODEL.drc[c];
+  const det=document.createElement('details');
+  det.innerHTML=`<summary>Advanced · Dynamic Range Compression (speaker protection) ${helpIcon('drc')}</summary>`;
+  const dbody=document.createElement('div');
+  dbody.appendChild(slider("Threshold",d.threshold/-20,-20,0,0.5,"dB",v=>{d.threshold=clamp(Math.round(v*-20),0,255);setU8(d.off+3,d.threshold);sync();},"drcThresh"));
+  dbody.appendChild(slider("Attack",d.attack/20,0.5,10,0.5,"ms",v=>{d.attack=clamp(Math.round(v*20),0,255);setU8(d.off,d.attack);sync();},"drcAttack"));
+  dbody.appendChild(slider("Hold",d.hold/20,0,10,0.5,"ms",v=>{d.hold=clamp(Math.round(v*20),0,255);setU8(d.off+5,d.hold);sync();},"drcHold"));
+  dbody.appendChild(slider("Release",d.release,5,2000,5,"ms",v=>{d.release=clamp(Math.round(v),0,65535);setU16(d.off+1,d.release);sync();},"drcRelease"));
+  const warn=document.createElement('div');warn.className="note danger";warn.style.marginTop="6px";
+  warn.textContent="DRC protects the speaker. Raising the threshold toward 0 lets more level through (punchier) but reduces protection. Change in small steps.";
+  dbody.appendChild(warn);
+  det.appendChild(dbody);
+  panel.appendChild(det);
+
+  host.appendChild(panel);
+}
+
+function slider(name,val,min,max,step,unit,onInput,helpKey){
+  const row=document.createElement('div');row.className="chrow";
+  const id="s_"+Math.random().toString(36).slice(2,8);
+  const help=helpKey?helpIcon(helpKey):"";
+  row.innerHTML=`<label><span class="lblrow">${name}${help}</span></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}"><span class="val" id="${id}v">${(+val).toFixed(step<1?(step<0.1?2:1):0)} ${unit}</span>`;
+  const inp=row.querySelector('input');const out=row.querySelector('.val');
+  inp.oninput=()=>{out.textContent=(+inp.value).toFixed(step<1?(step<0.1?2:1):0)+" "+unit;onInput(+inp.value);};
+  return row;
+}
+
+function filterCard(c,idx,f){
+  const card=document.createElement('div');card.className="filtercard";
+  const typeName=FILTER_TYPES[f.type]||"?";
+  card.innerHTML=`<div class="filterhead"><span class="fname"><span class="lblrow">Filter ${idx+1}${helpIcon('ftype')}</span></span></div>`;
+  // type select
+  const tsel=document.createElement('select');
+  for(const k in FILTER_TYPES){const o=document.createElement('option');o.value=k;o.textContent=FILTER_TYPES[k];if(+k===f.type)o.selected=true;tsel.appendChild(o);}
+  tsel.onchange=()=>{f.type=+tsel.value;setU8(f.off,f.type);mirrorFilter(c,idx,'type',f.type);sync();};
+  card.querySelector('.filterhead').appendChild(tsel);
+
+  const grid=document.createElement('div');grid.className="fgrid";
+  // frequency
+  grid.appendChild(fcell("Freq",f.freq,20,20000,1,"Hz",v=>{f.freq=clamp(Math.round(v),20,20000);setU16(f.off+2,f.freq);mirrorFilter(c,idx,'freq',f.freq);sync();},true,'ffreq'));
+  // Q
+  grid.appendChild(fcell("Q",calcQ(f.q),0.1,10,0.1,"",v=>{f.q=qToByte(v);setU8(f.off+1,f.q);mirrorFilter(c,idx,'q',f.q);sync();},false,'fq'));
+  // gain
+  grid.appendChild(fcell("Gain",u8s(f.gain)/20,-12,12,0.25,"dB",v=>{f.gain=gainToByte(v);setU8(f.off+3,f.gain);mirrorFilter(c,idx,'gain',f.gain);sync();},false,'fgain'));
+  card.appendChild(grid);
+  return card;
+}
+function fcell(name,val,min,max,step,unit,onInput,isLog,helpKey){
+  const cell=document.createElement('div');cell.className="fcell";
+  const id="f_"+Math.random().toString(36).slice(2,8);
+  const help=helpKey?helpIcon(helpKey):"";
+  cell.innerHTML=`<label><span class="lblrow">${name}${help}</span><span class="fv" id="${id}v"></span></label><input type="range" id="${id}" min="${isLog?0:min}" max="${isLog?1000:max}" step="${isLog?1:step}" >`;
+  const inp=cell.querySelector('input');const out=cell.querySelector('.fv');
+  function disp(v){return unit==="Hz"?Math.round(v)+unit:(+v).toFixed(step<1?(step<0.1?2:1):0)+(unit?" "+unit:"");}
+  if(isLog){
+    const toS=v=>1000*Math.log(v/min)/Math.log(max/min);
+    const fromS=s=>min*Math.pow(max/min,s/1000);
+    inp.value=toS(val); out.textContent=disp(val);
+    inp.oninput=()=>{const v=fromS(+inp.value);out.textContent=disp(v);onInput(v);};
+  }else{
+    inp.value=val; out.textContent=disp(val);
+    inp.oninput=()=>{out.textContent=disp(+inp.value);onInput(+inp.value);};
+  }
+  return cell;
+}
+
+/* mirror edits to profile 2 */
+let MIRROR=true;
+function mirror(c,field,val){
+  if(!MIRROR)return; const ch2=MODEL.profiles[1][c];
+  if(field==='gain'){ch2.gain=val;setU8(ch2.gainOff,val);}
+  if(field==='delay'){ch2.delay=val;setU8(ch2.delayOff,val);}
+  if(field==='phase'){ch2.phase=val;setU8(ch2.phaseOff,val);}
+}
+function mirrorFilter(c,idx,field,val){
+  if(!MIRROR)return; const f2=MODEL.profiles[1][c].filters[idx];
+  if(field==='type'){f2.type=val;setU8(f2.off,val);}
+  if(field==='q'){f2.q=val;setU8(f2.off+1,val);}
+  if(field==='freq'){f2.freq=val;setU16(f2.off+2,val);}
+  if(field==='gain'){f2.gain=val;setU8(f2.off+3,val);}
+}
+
+/* speaker presets */
+function applySpeakerPreset(){
+  const kind=document.getElementById('speakerPreset').value;
+  const c=+document.getElementById('presetTarget').value;
+  if(!kind){setStatus("Pick a preset type first.","err");return;}
+  const ch=MODEL.profiles[0][c];
+  const setF=(i,type,freq,q,gain)=>{const f=ch.filters[i];f.type=type;f.freq=freq;f.q=qToByte(q);f.gain=gainToByte(gain);
+    setU8(f.off,type);setU16(f.off+2,freq);setU8(f.off+1,f.q);setU8(f.off+3,f.gain);
+    if(MIRROR){const f2=MODEL.profiles[1][c].filters[i];f2.type=type;f2.freq=freq;f2.q=f.q;f2.gain=f.gain;setU8(f2.off,type);setU16(f2.off+2,freq);setU8(f2.off+1,f.q);setU8(f2.off+3,f.gain);}
+  };
+  const clearFrom=i=>{for(let k=i;k<7;k++)setF(k,0x00,1000,0.7,0);};
+  switch(kind){
+    case 'door_full': setF(0,0x08,60,0.7,0);clearFrom(1);break;
+    case 'door_mid':  setF(0,0x08,80,0.7,0);setF(1,0x08,80,0.7,0);clearFrom(2);break;
+    case 'tweeter':   setF(0,0x07,3500,0.7,0);clearFrom(1);break;
+    case 'sub':       setF(0,0x0A,80,0.7,0);setF(1,0x0A,80,0.7,0);clearFrom(2);break;
+    case 'centre':    setF(0,0x08,250,0.7,0);setF(1,0x09,7000,0.7,0);clearFrom(2);break;
+    case 'flat':      clearFrom(0);break;
+  }
+  setStatus("Applied “"+document.getElementById('speakerPreset').selectedOptions[0].textContent+"” to "+CH_NAMES[c]+".","ok");
+  buildChannelPanel(activeTab);sync();
+}
+
+/* draw graph + refresh checksum pill */
+function sync(){
+  drawGraph();
+  const crc=refreshChecksum();
+  document.getElementById('crcPill').textContent="CRC 0x"+crc.toString(16).toUpperCase().padStart(4,"0");
+  document.getElementById('crcPill').className="pill ok mono";
+  document.getElementById('sigPill').textContent=SIGNALFLOWS[MODEL.signalflow]||"";
+}
+
+function drawGraph(){
+  const svg=document.getElementById('graph');const W=1000,H=240;
+  const nPts=160;
+  const dbMin=-18,dbMax=12;
+  const x=i=>(i/(nPts-1))*W;
+  const y=db=>H-((db-dbMin)/(dbMax-dbMin))*H;
+  let s=`<rect x="0" y="0" width="${W}" height="${H}" fill="none"/>`;
+  // grid: horizontal dB lines
+  for(let db=dbMin;db<=dbMax;db+=6){
+    const yy=y(db);
+    s+=`<line x1="0" y1="${yy}" x2="${W}" y2="${yy}" stroke="${db===0?'#2a3b49':'#16222e'}" stroke-width="${db===0?1.5:1}"/>`;
+    s+=`<text x="4" y="${yy-3}" fill="#5a7185" font-size="10" font-family="Space Mono,monospace">${db>0?'+':''}${db}dB</text>`;
+  }
+  // vertical freq lines at decades
+  [100,1000,10000].forEach(f=>{
+    const i=(nPts-1)*Math.log(f/FMIN)/Math.log(FMAX/FMIN);
+    const xx=x(i);
+    s+=`<line x1="${xx}" y1="0" x2="${xx}" y2="${H}" stroke="#16222e" stroke-width="1"/>`;
+    s+=`<text x="${xx+3}" y="${H-4}" fill="#5a7185" font-size="10" font-family="Space Mono,monospace">${f>=1000?(f/1000)+'k':f}Hz</text>`;
+  });
+  // which channels to draw: those with non-bypass filters or nonzero gain
+  let legend="";
+  for(let c=0;c<6;c++){
+    const resp=channelResponse(MODEL.profiles[0][c],nPts);
+    const active=MODEL.profiles[0][c].filters.some(f=>f.type!==0x00 && !(f.type===0x06&&f.freq===1000&&u8s(f.gain)===0)) || calcGain(MODEL.profiles[0][c].gain)!==0;
+    if(!active && c>3) continue;
+    let d="";
+    for(let i=0;i<nPts;i++){d+=(i?"L":"M")+x(i).toFixed(1)+","+clamp(y(resp[i]),0,H).toFixed(1)+" ";}
+    s+=`<path d="${d}" fill="none" stroke="${CH_COLORS[c]}" stroke-width="${c===activeTab?2.4:1.2}" opacity="${c===activeTab?1:0.5}"/>`;
+    legend+=`<span><i class="swatch" style="background:${CH_COLORS[c]}"></i>${CH_NAMES[c]}</span>`;
+  }
+  svg.innerHTML=s;
+  document.getElementById('legend').innerHTML=legend;
+}
+
+function exportHex(){
+  refreshChecksum();
+  const h=bytesToHex(BYTES);
+  document.getElementById('hexin').value=h;
+  const crc=(BYTES[1328]<<8)|BYTES[1329];
+  setStatus("Exported "+BYTES.length+" bytes · CRC 0x"+crc.toString(16).toUpperCase().padStart(4,"0")+" · copied to the box above. Verify before writing.","ok");
+  // also offer download
+  const blob=new Blob([h],{type:"text/plain"});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download="0x3000_edited.txt";a.click();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function revertOriginal(){
+  if(!ORIG_HEX){return;}
+  parse(hexToBytes(ORIG_HEX));buildUI();setStatus("Reverted to the parsed original.","ok");
+}
+
+/* sample = A3 8V 9VD reference dataset */
+const SAMPLE="30060E00500064060700FA0000060700FA0000060700FA0000010E1F4000645A0607003C010203141E232428292C2F3035363B3E40446806071F400102030405060708090A0B0C14282C32383B680001020304060708090A0B0C0D0E101112131400020407090B0D10121416181B1D1F212426280003070A0D1114171B1E2125282B2F3235393C0004090D12161B1F24282C31353A3E43474B5000060B11161C21272C32383D43484E53595E6400070D141B21282F353C434950575D646B7178000810171F272F363E464E565D656D757C848C0607005000000000000000000000000000000000000000013201F4000A141E28323C46505A646E78828C96A0AAB4080700500000000000000000000000000000000000080700500000000000000000000000000000000000010703E8D800000000000000000000000000000000060C0096C40613015ECE020700140002071F40F1BA190008070050000000000000000000000000000000000008070050000000000000000000000000000000000006101F405A0000000000000000000000000000000006180B54B002072134FB06140096D8020703E8F1BA0C0008070050000000000000000000000000000000000008070050000000000000000000000000000000000006101F405A0000000000000000000000000000000006180B54B002072134FB06140096D8020703E8F1BA0C00080700500000000000000000000000000000000000080700500000000000000000000000000000000000010703E8D800000000000000000000000000000000060C0096C40613015ECE020700140002071F40F1BA19000807001400000000000000000000000000000000000A07005000000000000000000000000000000000000A070050000000000000000000000000000000000006310054C40613001408080A00140006130014043C0000080A00FA0000000000000000000000000000000000010A2648B10000000000000000000000000000000006270316EC00000000000000000000000000000000060F0896CE060A17701E0607051400060703E800C40100080700500000000000000000000000000000000000080700500000000000000000000000000000000000010703E8D800000000000000000000000000000000060C0096C40613015ECE020700140002071F40F1A6320008070050000000000000000000000000000000000008070050000000000000000000000000000000000006101F405A0000000000000000000000000000000006180B54B002072134FB06140096D8020A03E8F1BA0C0008070050000000000000000000000000000000000008070050000000000000000000000000000000000006101F405A0000000000000000000000000000000006180B54B002072134FB06140096D8020A03E8F1BA0C00080700500000000000000000000000000000000000080700500000000000000000000000000000000000010703E8D800000000000000000000000000000000060C0096C40613015ECE020700140002071F40F1A632000807001400000000000000000000000000000000000A07005000000000000000000000000000000000000A070050000000000000000000000000000000000006310054C40613001408080A00140006130014043C0000080A00FA0000000000000000000000000000000000010A2648B10000000000000000000000000000000006270316EC00000000000000000000000000000000060F0896CE060A17701E0607051400060703E800C4010000000000000000C800C82800C800C82800C800C82800C800C82800C800C82800C800C8280030301571";
+function loadSample(){document.getElementById('hexin').value=SAMPLE;loadFromInput();}
+</script>
+</body>
+</html>
