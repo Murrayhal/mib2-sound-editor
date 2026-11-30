@@ -293,7 +293,7 @@ function crc16ccitt(data,init=0xFFFF,poly=0x1021){
 
 /* ---- value conversions (from template) ---- */
 const calcQ      = v=>v/10;            const qToByte   = q=>clamp(Math.round(q*10),0,255);
-const calcGain   = v=>(v>127?v-256:v)/20;   const gainToByte= g=>(Math.round(g*20))&0xFF;   // signed /20
+const calcGain   = v=>(v>127?v-256:v)/20;   const gainToByte= g=>clamp(Math.round(g*20),-128,127)&0xFF;   // signed /20, so only -6.4..+6.35 dB fits
 const calcMaxG   = v=>v/15;            const maxgToByte= g=>clamp(Math.round(g*15),0,255);
 const u8s        = v=>v>127?v-256:v;
 function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
@@ -473,7 +473,7 @@ function buildChannelPanel(c){
     <div class="meta">Profile&nbsp;1 active · changes mirror to Profile&nbsp;2 when the toggle is on.</div>`;
 
   // gain / delay / phase
-  panel.appendChild(slider("Gain",calcGain(ch.gain),-12,6,0.5,"dB",v=>{
+  panel.appendChild(slider("Gain",calcGain(ch.gain),-6,6,0.5,"dB",v=>{
     ch.gain=gainToByte(v);setU8(ch.gainOff,ch.gain);mirror(c,'gain',ch.gain);sync();
   },"gain"));
   panel.appendChild(slider("Delay",ch.delay/10,0,10,0.1,"ms",v=>{
@@ -501,7 +501,7 @@ function buildChannelPanel(c){
   const det=document.createElement('details');
   det.innerHTML=`<summary>Advanced · Dynamic Range Compression (speaker protection) ${helpIcon('drc')}</summary>`;
   const dbody=document.createElement('div');
-  dbody.appendChild(slider("Threshold",d.threshold/-20,-20,0,0.5,"dB",v=>{d.threshold=clamp(Math.round(v*-20),0,255);setU8(d.off+3,d.threshold);sync();},"drcThresh"));
+  dbody.appendChild(slider("Threshold",d.threshold/-20,-12.5,0,0.5,"dB",v=>{d.threshold=clamp(Math.round(v*-20),0,255);setU8(d.off+3,d.threshold);sync();},"drcThresh"));
   dbody.appendChild(slider("Attack",d.attack/20,0.5,10,0.5,"ms",v=>{d.attack=clamp(Math.round(v*20),0,255);setU8(d.off,d.attack);sync();},"drcAttack"));
   dbody.appendChild(slider("Hold",d.hold/20,0,10,0.5,"ms",v=>{d.hold=clamp(Math.round(v*20),0,255);setU8(d.off+5,d.hold);sync();},"drcHold"));
   dbody.appendChild(slider("Release",d.release,5,2000,5,"ms",v=>{d.release=clamp(Math.round(v),0,65535);setU16(d.off+1,d.release);sync();},"drcRelease"));
@@ -540,7 +540,7 @@ function filterCard(c,idx,f){
   // Q
   grid.appendChild(fcell("Q",calcQ(f.q),0.1,10,0.1,"",v=>{f.q=qToByte(v);setU8(f.off+1,f.q);mirrorFilter(c,idx,'q',f.q);sync();},false,'fq'));
   // gain
-  grid.appendChild(fcell("Gain",u8s(f.gain)/20,-12,12,0.25,"dB",v=>{f.gain=gainToByte(v);setU8(f.off+3,f.gain);mirrorFilter(c,idx,'gain',f.gain);sync();},false,'fgain'));
+  grid.appendChild(fcell("Gain",u8s(f.gain)/20,-6,6,0.25,"dB",v=>{f.gain=gainToByte(v);setU8(f.off+3,f.gain);mirrorFilter(c,idx,'gain',f.gain);sync();},false,'fgain'));
   card.appendChild(grid);
   return card;
 }
